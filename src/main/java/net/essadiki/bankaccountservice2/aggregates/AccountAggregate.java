@@ -3,7 +3,8 @@ package net.essadiki.bankaccountservice2.aggregates;
 import net.essadiki.bankaccountservice2.commands.AddAccountCommand;
 import net.essadiki.bankaccountservice2.events.AccountCreatedEvent;
 import net.essadiki.bankaccountservice2.enums.AccountStatus;
-
+import net.essadiki.bankaccountservice2.commands.ActivateAccountCommand;
+import net.essadiki.bankaccountservice2.events.AccountActivatedEvent;
 import org.axonframework.commandhandling.CommandHandler;
 import org.axonframework.eventsourcing.EventSourcingHandler;
 import org.axonframework.modelling.command.AggregateIdentifier;
@@ -51,7 +52,26 @@ public class AccountAggregate {
                 )
         );
     }
+    @CommandHandler
+    public void handle(ActivateAccountCommand command) {
 
+        if (this.status != AccountStatus.CREATED) {
+            throw new IllegalStateException(
+                    "Only a created account can be activated"
+            );
+        }
+
+        AggregateLifecycle.apply(
+                new AccountActivatedEvent(
+                        command.getAccountId()
+                )
+        );
+    }
+    @EventSourcingHandler
+    public void on(AccountActivatedEvent event) {
+
+        this.status = AccountStatus.ACTIVATED;
+    }
     // Fonction d'évolution
     @EventSourcingHandler
     public void on(AccountCreatedEvent event) {
