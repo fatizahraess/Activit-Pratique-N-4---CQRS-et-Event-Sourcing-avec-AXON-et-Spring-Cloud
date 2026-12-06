@@ -2,6 +2,10 @@ package net.essadiki.bankaccountservice2.aggregates;
 import net.essadiki.bankaccountservice2.commands.CreditAccountCommand;
 import net.essadiki.bankaccountservice2.commands.DebitAccountCommand;
 import net.essadiki.bankaccountservice2.events.AccountCreditedEvent;
+import net.essadiki.bankaccountservice2.commands.SuspendAccountCommand;
+import net.essadiki.bankaccountservice2.commands.ReactivateAccountCommand;
+import net.essadiki.bankaccountservice2.events.AccountSuspendedEvent;
+import net.essadiki.bankaccountservice2.events.AccountReactivatedEvent;
 import net.essadiki.bankaccountservice2.events.AccountDebitedEvent;
 import net.essadiki.bankaccountservice2.commands.AddAccountCommand;
 import net.essadiki.bankaccountservice2.events.AccountCreatedEvent;
@@ -28,7 +32,46 @@ public class AccountAggregate {
 
     public AccountAggregate() {
     }
+    @CommandHandler
+    public void handle(SuspendAccountCommand command) {
 
+        if (this.status != AccountStatus.ACTIVATED) {
+            throw new IllegalStateException(
+                    "Only an activated account can be suspended"
+            );
+        }
+
+        AggregateLifecycle.apply(
+                new AccountSuspendedEvent(
+                        command.getAccountId()
+                )
+        );
+    }
+    @EventSourcingHandler
+    public void on(AccountSuspendedEvent event) {
+
+        this.status = AccountStatus.SUSPENDED;
+    }
+    @CommandHandler
+    public void handle(ReactivateAccountCommand command) {
+
+        if (this.status != AccountStatus.SUSPENDED) {
+            throw new IllegalStateException(
+                    "Only a suspended account can be reactivated"
+            );
+        }
+
+        AggregateLifecycle.apply(
+                new AccountReactivatedEvent(
+                        command.getAccountId()
+                )
+        );
+    }
+    @EventSourcingHandler
+    public void on(AccountReactivatedEvent event) {
+
+        this.status = AccountStatus.ACTIVATED;
+    }
     // Fonction de décision
     @CommandHandler
     public AccountAggregate(AddAccountCommand command) {

@@ -1,5 +1,6 @@
 package net.essadiki.bankaccountservice2.controllers;
-
+import net.essadiki.bankaccountservice2.commands.SuspendAccountCommand;
+import net.essadiki.bankaccountservice2.commands.ReactivateAccountCommand;
 import net.essadiki.bankaccountservice2.commands.AddAccountCommand;
 import net.essadiki.bankaccountservice2.dto.AddAccountRequestDTO;
 import net.essadiki.bankaccountservice2.commands.ActivateAccountCommand;
@@ -25,6 +26,22 @@ public class AccountCommandController {
 
         return commandGateway.send(
                 new ActivateAccountCommand(accountId)
+        );
+    }
+    @PutMapping("/{accountId}/suspend")
+    public CompletableFuture<Void> suspendAccount(
+            @PathVariable("accountId") String accountId) {
+
+        return commandGateway.send(
+                new SuspendAccountCommand(accountId)
+        );
+    }
+    @PutMapping("/{accountId}/reactivate")
+    public CompletableFuture<Void> reactivateAccount(
+            @PathVariable("accountId") String accountId) {
+
+        return commandGateway.send(
+                new ReactivateAccountCommand(accountId)
         );
     }
     @PutMapping("/{accountId}/credit")
