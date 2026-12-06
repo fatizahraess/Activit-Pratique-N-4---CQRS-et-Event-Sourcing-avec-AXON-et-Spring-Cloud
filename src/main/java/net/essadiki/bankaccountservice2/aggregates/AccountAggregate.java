@@ -1,5 +1,8 @@
 package net.essadiki.bankaccountservice2.aggregates;
-
+import net.essadiki.bankaccountservice2.commands.CreditAccountCommand;
+import net.essadiki.bankaccountservice2.commands.DebitAccountCommand;
+import net.essadiki.bankaccountservice2.events.AccountCreditedEvent;
+import net.essadiki.bankaccountservice2.events.AccountDebitedEvent;
 import net.essadiki.bankaccountservice2.commands.AddAccountCommand;
 import net.essadiki.bankaccountservice2.events.AccountCreatedEvent;
 import net.essadiki.bankaccountservice2.enums.AccountStatus;
@@ -52,6 +55,69 @@ public class AccountAggregate {
                 )
         );
     }
+    @CommandHandler
+    public void handle(CreditAccountCommand command) {
+
+        if (this.status != AccountStatus.ACTIVATED) {
+            throw new IllegalStateException(
+                    "Account is not activated"
+            );
+        }
+
+        if (command.getAmount() == null
+                || command.getAmount().signum() <= 0) {
+            throw new IllegalArgumentException(
+                    "Amount must be positive"
+            );
+        }
+
+        AggregateLifecycle.apply(
+                new AccountCreditedEvent(
+                        command.getAccountId(),
+                        command.getAmount()
+                )
+        );
+    }
+    @EventSourcingHandler
+    public void on(AccountCreditedEvent event) {
+
+        this.balance = this.balance.add(event.amount());
+    }
+    @CommandHandler
+    public void handle(DebitAccountCommand command) {
+
+        if (this.status != AccountStatus.ACTIVATED) {
+            throw new IllegalStateException(
+                    "Account is not activated"
+            );
+        }
+
+        if (command.getAmount() == null
+                || command.getAmount().signum() <= 0) {
+            throw new IllegalArgumentException(
+                    "Amount must be positive"
+            );
+        }
+
+        if (this.balance.compareTo(command.getAmount()) < 0) {
+            throw new IllegalStateException(
+                    "Insufficient balance"
+            );
+        }
+
+        AggregateLifecycle.apply(
+                new AccountDebitedEvent(
+                        command.getAccountId(),
+                        command.getAmount()
+                )
+        );
+    }
+    @EventSourcingHandler
+    public void on(AccountDebitedEvent event) {
+
+        this.balance = this.balance.subtract(event.amount());
+    }
+
     @CommandHandler
     public void handle(ActivateAccountCommand command) {
 
